@@ -12,3 +12,13 @@ def configure(app):
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
         app.logger.addHandler(handler)
     app.logger.setLevel(logging.INFO)
+
+    from flask import request, session
+
+    @app.after_request
+    def audit(response):
+        if request.method == "POST" or response.status_code >= 400:
+            app.logger.log(logging.WARNING if response.status_code >= 400 else logging.INFO,
+                           "route=%s status=%s account=%s", request.endpoint,
+                           response.status_code, session.get("uid"))
+        return response
