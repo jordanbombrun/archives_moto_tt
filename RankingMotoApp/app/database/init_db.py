@@ -9,6 +9,7 @@ if not __package__:
 from werkzeug.datastructures import MultiDict
 
 from RankingMotoApp.app.database.database_connection import DatabaseConnection
+from RankingMotoApp.app.database.store import migrate
 from RankingMotoApp.app.database.trial_examples import seed
 from RankingMotoApp.app.services.html_import import import_race
 
@@ -36,6 +37,7 @@ def initialize():
     with DatabaseConnection.get_db_cursor() as cursor:
         for script in ("schema.sql", "datas.sql"):
             cursor.executescript((folder / script).read_text(encoding="utf-8"))
+    migrate()
     seed()
     seed_alestrem()
 

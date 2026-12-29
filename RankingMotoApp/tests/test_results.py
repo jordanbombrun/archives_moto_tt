@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch, MagicMock
 
 from RankingMotoApp.app import create_app
+from RankingMotoApp.app.database.store import migrate
 from RankingMotoApp.app.database.database_connection import DatabaseConnection as DB
 from RankingMotoApp.app.database.trial_examples import seed
 
@@ -23,6 +24,7 @@ class Results(unittest.TestCase):
         with DB.get_db_cursor() as cur:
             for script in ("schema", "datas"):
                 cur.executescript((APP / "database" / (script + ".sql")).read_text())
+        migrate()
 
     def submit(self, data=None, fmt=4, **options):
         if data is not None:
