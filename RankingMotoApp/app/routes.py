@@ -1,21 +1,67 @@
-from flask import current_app as app
-from RankingMotoApp.app.views.home_view import *
-from RankingMotoApp.app.views.race_view import *
+from flask import Blueprint, abort, render_template
 
-# param :  rule = URL , view_func = fonction to be called in the view
-app.add_url_rule(rule= '/', view_func= render_home)
+from .services import catalog
+from .database.store import rows
+from .views.race_view import race_added, add_serie
 
-# races
-app.add_url_rule(rule='/lister_courses', view_func=render_list_all_race)
-app.add_url_rule(rule='/course_ajoutee', view_func=race_added, methods=['POST']) # render race added
-app.add_url_rule(rule='/ajouter_course', view_func= render_form_add_race)
-app.add_url_rule(rule='/course_importee', view_func= race_added2, methods=['POST'])
-app.add_url_rule(rule='/lister_courses/serie_id=<int:serie_id>', view_func=render_list_races_for_serie)
-app.add_url_rule(rule='/details_courses/course_id=<int:race_id>', view_func=render_race_details)
-app.add_url_rule(rule='/details_courses/course_id=<int:race_id>&rider_id=<int:rider_id>', view_func=render_rider_details_on_race)
+web = Blueprint("web", __name__)
+api = Blueprint("api", __name__, url_prefix="/api/v1")
 
-# series 
-app.add_url_rule(rule='/lister_championnats', view_func=render_list_all_serie)
-app.add_url_rule(rule='/ajouter_championnat', view_func=add_serie, methods=['POST']) # render serie added
 
-app.add_url_rule("/lister_courses/rider_id=<int:rider_id>", view_func=render_rider_races)
+@web.get("/")
+def render_home():
+    return render_template("home.html", active_page="home")
+
+
+@api.get("/series")
+@web.get("/lister_championnats")
+def render_list_all_serie():
+    data = catalog.series()
+    return data if is_api() else render_template("list_serie.html", series=data, active_page="list_serie")
+
+
+def is_api():
+    from flask import request
+    return request.blueprint == "api"
+
+
+@api.get("/races")
+@api.get("/series/<int:serie_id>/races")
+@api.get("/riders/<int:rider_id>/races")
+@web.get("/lister_courses")
+@web.get("/lister_courses/serie_id=<int:serie_id>")
+@web.get("/lister_courses/rider_id=<int:rider_id>")
+def render_list_all_race(serie_id=None, rider_id=None):
+    series = rows("SELECT name FROM serie WHERE id=?", serie_id) if serie_id is not None else []
+    riders = rows("SELECT name FROM rider WHERE id=?", rider_id) if rider_id is not None else []
+    if (serie_id is not None and not series) or (rider_id is not None and not riders):
+        abort(404)
+    data = catalog.races(serie_id, rider_id)
+    return data if is_api() else render_template(
+        "list_race.html", races=data, active_page="list_race",
+        serie=series[0] if series else None, rider_name=riders[0]["name"] if riders else None)
+
+
+@api.get("/races/<int:race_id>")
+@api.get("/races/<int:race_id>/riders/<int:rider_id>")
+@web.get("/details_courses/course_id=<int:race_id>")
+@web.get("/details_courses/course_id=<int:race_id>&rider_id=<int:rider_id>")
+def render_race_details(race_id, rider_id=None):
+    data = catalog.details(race_id, rider_id)
+    if data is None:
+        abort(404)
+    if is_api():
+        return data
+    template = "race_details.html" if rider_id is None else "rider_details_on_race.html"
+    return render_template(template, **data)
+
+
+@web.get("/ajouter_course")
+def render_form_add_race():
+    return render_template("add_race.html", active_page="add_race", series=catalog.series(),
+                           formats=rows("SELECT id db_id,name FROM format"),
+                           categories=rows("SELECT id db_id,name FROM category"))
+
+
+web.add_url_rule("/course_ajoutee", view_func=race_added, methods=["POST"])
+web.add_url_rule("/ajouter_championnat", view_func=add_serie, methods=["POST"])

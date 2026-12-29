@@ -1,14 +1,12 @@
 from flask import Flask
 
-def create_app():
+
+def create_app(config=None):
+    from .routes import web, api
+
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
-
-    # Importer les vues pour enregistrer les routes
-    # from .views import home_view
-
-    # Enregistrement des routes
-    with app.app_context():
-        from . import routes
-
+    app.config.update(MAX_CONTENT_LENGTH=6 * 1024 * 1024)
+    app.config.update(config or {})
+    app.register_blueprint(web)
+    app.register_blueprint(api)
     return app

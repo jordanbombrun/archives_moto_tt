@@ -16,7 +16,7 @@
             <td>{{ serie.name }}</td>
             <td>{{ serie.year }}</td>
             <td>
-                <a href="{{ url_for('render_list_races_for_serie', serie_id=serie.db_id) }}">
+                <a href="{{ url_for('web.render_list_all_race', serie_id=serie.db_id) }}">
                     Voir les courses
                 </a>
             </td>
