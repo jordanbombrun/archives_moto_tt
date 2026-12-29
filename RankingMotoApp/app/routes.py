@@ -1,3 +1,4 @@
+from .access import allowed
 from flask import Blueprint, abort, render_template
 
 from .services import catalog
@@ -58,7 +59,7 @@ def render_race_details(race_id, rider_id=None):
 
 @web.get("/ajouter_course")
 def render_form_add_race():
-    return render_template("add_race.html", active_page="add_race", series=catalog.series(),
+    return render_template("add_race.html", active_page="add_race", series=[s for s in catalog.series() if allowed(series=s["db_id"])],
                            formats=rows("SELECT id db_id,name FROM format"),
                            categories=rows("SELECT id db_id,name FROM category"))
 

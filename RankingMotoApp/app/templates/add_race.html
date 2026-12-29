@@ -4,6 +4,7 @@
 
 <h2>Ajouter une nouvelle course</h2>
 <form action="course_ajoutee" method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <fieldset><legend>Résultats HTML facultatifs · 5 Mo maximum</legend>
     <label>URL MotoTT <input type="url" name="race_url"></label> ou
     <label>Fichier HTML <input type="file" name="race_file" accept=".htm,.html"></label>
@@ -59,12 +60,15 @@
 <br>
 
 
+{% if g.account.admin %}
 <h2>Ajouter une nouvelle série</h2>
 <form action="ajouter_championnat" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
         <input type="text" name="new_serie_name" id="new_serie_name" placeholder="Nom de la série">
         <input type="number" name="new_serie_year" id="new_serie_year" placeholder="Année" min="1900" max="2100">
         <input type="submit" value="OK">
     </div>
 </form>
+{% endif %}
 {% endblock %}

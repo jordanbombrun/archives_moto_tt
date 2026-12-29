@@ -1,3 +1,4 @@
+from ..access import allowed
 from flask import abort, redirect, request, url_for
 from requests import RequestException
 
@@ -6,6 +7,8 @@ from ..services.html_import import source, import_race
 
 
 def race_added():
+    if not allowed(series=request.form.get("race_serie_id")):
+        abort(403)
     url = request.form.get("race_url", "").strip()
     upload = request.files.get("race_file")
     try:
@@ -19,6 +22,8 @@ def race_added():
 
 
 def add_serie():
+    if not allowed():
+        abort(403)
     with transaction() as conn:
         conn.exec_driver_sql("INSERT INTO serie(name,year) VALUES(?,?)",
                              (request.form["new_serie_name"].strip(), request.form["new_serie_year"]))

@@ -13,5 +13,7 @@ def create_app(config=None):
     Bootstrap5(app)
     app.register_blueprint(web)
     app.register_blueprint(api)
+    from . import access
+    access.install(app)
     diagnostics.configure(app)
     return app

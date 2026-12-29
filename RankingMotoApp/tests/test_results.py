@@ -10,7 +10,7 @@ from RankingMotoApp.app.database.database_connection import DatabaseConnection a
 from RankingMotoApp.app.database.trial_examples import seed
 
 APP = Path(__file__).resolve().parents[1] / "app"
-CLIENT = create_app().test_client()
+CLIENT = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False}).test_client()
 HTML = (APP / "templates/ALESTREM2025.html").read_bytes()
 
 
@@ -25,6 +25,10 @@ class Results(unittest.TestCase):
             for script in ("schema", "datas"):
                 cur.executescript((APP / "database" / (script + ".sql")).read_text())
         migrate()
+        with DB.get_db_cursor() as cur:
+            cur.execute("INSERT INTO account VALUES(1, 'test', '!', 1)")
+        with CLIENT.session_transaction() as session:
+            session["uid"] = 1
 
     def submit(self, data=None, fmt=4, **options):
         if data is not None:
