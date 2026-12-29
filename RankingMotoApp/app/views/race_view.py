@@ -1,3 +1,7 @@
+import sqlite3
+import requests
+from flask import redirect, url_for
+from RankingMotoApp.app.services.html_import import source, import_race
 from RankingMotoApp.app.services.trial import results
 from flask import make_response, render_template, request
 from RankingMotoApp.app.services.race_service import RaceService
@@ -127,6 +131,16 @@ def render_rider_details_on_race(race_id: int, rider_id: int):
 
 
 def race_added():
+    url = request.form.get("race_url", "").strip()
+    upload = request.files.get("race_file")
+    if url or upload:
+        try:
+            race_id = import_race(request.form, source(url, upload))
+        except requests.RequestException:
+            return "Source MotoTT inaccessible", 502
+        except (ValueError, OverflowError, sqlite3.IntegrityError):
+            return "Source, résultats ou course invalides (doublon possible).", 400
+        return redirect(url_for("render_race_details", race_id=race_id), 303)
     name = request.form.get('race_name')
     date = request.form.get('race_date')
     location = request.form.get('race_location') 

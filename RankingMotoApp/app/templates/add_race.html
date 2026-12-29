@@ -1,12 +1,12 @@
 {% include "nav.html" %}
 
-<h2>Ajout course Test</h2>
-<form action="course_importee" method="post">
-    <input type="submit" value="OK">
-</form>
 
 <h2>Ajouter une nouvelle course</h2>
-<form action="course_ajoutee" method="post">
+<form action="course_ajoutee" method="post" enctype="multipart/form-data">
+    <fieldset><legend>Résultats HTML facultatifs · 5 Mo maximum</legend>
+    <label>URL MotoTT <input type="url" name="race_url"></label> ou
+    <label>Fichier HTML <input type="file" name="race_file" accept=".htm,.html"></label>
+    <p>Colonnes : Pos, No, Nom, Tour, puis un horaire HH:MM par contrôle ou une note de 0 à 5 par zone en Trial (10 zones, 3 tours maximum).</p></fieldset>
     <div>
         <label for="race_name">Nom de la course :</label>
         <input type="text" name="race_name" id="race_name" required>

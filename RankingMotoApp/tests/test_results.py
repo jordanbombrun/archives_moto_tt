@@ -1,0 +1,64 @@
+import io
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch, MagicMock
+
+from RankingMotoApp.app import create_app
+from RankingMotoApp.app.database.database_connection import DatabaseConnection as DB
+from RankingMotoApp.app.database.trial_examples import seed
+
+APP = Path(__file__).resolve().parents[1] / "app"
+CLIENT = create_app().test_client()
+HTML = (APP / "templates/ALESTREM2025.html").read_bytes()
+
+
+class Results(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        db = patch.object(DB, "_db_path", tmp.name + "/test.db")
+        db.start()
+        self.addCleanup(db.stop)
+        with DB.get_db_cursor() as cur:
+            for script in ("schema", "datas"):
+                cur.executescript((APP / "database" / (script + ".sql")).read_text())
+
+    def submit(self, data=None, fmt=4, **options):
+        if data is not None:
+            options["race_file"] = (io.BytesIO(data), "test.html")
+        response = CLIENT.post("/course_ajoutee", data=dict(
+            race_name="Alès", race_location="Gard", race_date="2025-01-26",
+            race_serie_id="1", race_format_id=str(fmt), race_category_id="1", **options))
+        response.request.close()
+        return response
+
+    def test_file(self):
+        self.assertEqual(self.submit(HTML).status_code, 303)
+        with DB.get_db_cursor() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM participation").fetchone()[0], 543)
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM chrono").fetchone()[0], 9470)
+
+    @patch("RankingMotoApp.app.services.html_import.requests.get")
+    def test_url(self, get):
+        response = MagicMock(status_code=200)
+        response.iter_content.return_value = [HTML]
+        get.return_value.__enter__.return_value = response
+        self.assertEqual(self.submit(race_url="https://motott.fr/live/test.html").status_code, 303)
+
+    def test_invalid(self):
+        for result in (self.submit(b"invalid"), self.submit(HTML, race_url="https://motott.fr"),
+                       self.submit(race_url="https://example.org")):
+            self.assertEqual(result.status_code, 400)
+        with DB.get_db_cursor() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM race").fetchone()[0], 0)
+
+    def test_zones(self):
+        def sheet(points):
+            return ("<table><tr><th>Pos</th><th>No</th><th>Nom</th><th>Tour</th></tr>"
+                    "<tr><td>1</td><td>3</td><td>Test</td><td>1</td>" +
+                    "".join(f"<td>{x}</td>" for x in points) + "</tr></table>").encode()
+        for points in ([6], [-1], [1]*11):
+            self.assertEqual(self.submit(sheet(points), 10).status_code, 400)
+        self.assertEqual(self.submit(sheet([0, 5, 2]), 10).status_code, 303)
+        self.assertIn(b"7 points", CLIENT.get("/details_courses/course_id=1&rider_id=1").data)
