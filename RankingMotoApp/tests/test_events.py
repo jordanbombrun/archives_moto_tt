@@ -57,3 +57,71 @@ class Events(TestCase):
         self.assertIn("03/06/2026", tables[2]["title"])
         self.assertEqual([r["ms"] for r in tables[-1]["entries"]], [70000, 70000, 71000, None])
         self.assertEqual([r["rank"] for r in tables[-1]["entries"]], [1, 1, 3, 4])
+
+    def test_permissions(self):
+        from RankingMotoApp.app.database.store import transaction
+
+        self.event()
+        with transaction() as conn:
+            conn.exec_driver_sql("INSERT INTO account VALUES(2, 'orga','!',0)")
+        client = CLIENT.application.test_client()
+        self.assertEqual(client.get("/lister_courses").status_code, 200)
+        self.assertEqual(client.get("/ajouter_course").status_code, 401)
+        self.assertEqual(client.post("/courses/1/temps").status_code, 403)
+        with client.session_transaction() as session:
+            session["uid"] = 2
+        cli = CLIENT.application.test_cli_runner()
+        self.assertEqual(client.get("/courses/1/temps").status_code, 403)
+        for option in ("--race", "--series"):
+            self.assertEqual(cli.invoke(args=["grant", "orga", option, "1"]).exit_code, 0)
+            self.assertEqual(client.get("/courses/1/temps").status_code, 200)
+            self.assertEqual(client.post("/course_ajoutee", data=dict(
+                race_name="Autre", race_date="2026-03-01", race_location="Alès",
+                race_serie_id=2, race_format_id=1)).status_code, 403)
+            self.assertEqual(client.post("/ajouter_championnat").status_code, 403)
+            self.assertEqual(cli.invoke(args=["grant", "orga", option, "1", "--revoke"]).exit_code, 0)
+            self.assertEqual(client.get("/courses/1/temps").status_code, 403)
+
+    def test_csrf_and_auth(self):
+        from bs4 import BeautifulSoup
+        from RankingMotoApp.app import create_app
+
+        app = create_app({"TESTING": True})
+        client = app.test_client()
+        self.assertEqual(client.post("/connexion").status_code, 400)
+        runner = app.test_cli_runner()
+        password = "local-test-only"
+        self.assertEqual(runner.invoke(args=["account", "orga"], input=(password+"\n")*2).exit_code, 0)
+        page = BeautifulSoup(client.get("/connexion").data, "html.parser")
+        token = page.select_one("input[name=csrf_token]")["value"]
+        self.assertEqual(client.post("/connexion", data=dict(
+            csrf_token=token, login="orga", password=password)).status_code, 303)
+        self.assertEqual(client.get("/ajouter_course").status_code, 200)
+        self.assertEqual(client.post("/course_ajoutee").status_code, 400)
+
+    def test_membership(self):
+        from RankingMotoApp.app.database.store import transaction
+        with transaction() as conn:
+            conn.exec_driver_sql("INSERT INTO rider(name) VALUES ('René Blanc'),('Rene Blanc')")
+        path = "/pilotes/1/gestion"
+        self.assertIn(b"Rene Blanc", CLIENT.get(path).data)
+        for year in (2024, 2025):
+            self.assertEqual(CLIENT.post(path, data=dict(year=year,club=f"MC {year}")).status_code, 303)
+        self.assertEqual(CLIENT.get("/api/v1/riders?year=2025&club=MC").json[0]["club"], "MC 2025")
+        self.assertEqual(CLIENT.post(path, data=dict(merge=2)).status_code, 400)
+        self.assertEqual(CLIENT.post(path, data=dict(merge=2,confirm="yes")).status_code, 303)
+        self.assertEqual(CLIENT.get("/pilotes/2/gestion").status_code, 404)
+        self.assertEqual(len(CLIENT.get("/api/v1/riders").json), 2)
+
+    def test_errors(self):
+        self.assertEqual(self.event(days=32).status_code, 400)
+        self.assertEqual(CLIENT.post("/ajouter_championnat", data=dict(
+            new_serie_name="<script>", new_serie_year="2026")).status_code, 400)
+        self.assertEqual(CLIENT.get("/api/v1/races/999").json["status"], 404)
+        self.assertEqual(CLIENT.get("/api/v1/unknown").status_code, 404)
+        from unittest.mock import patch
+        with patch("RankingMotoApp.app.services.catalog.series", side_effect=RuntimeError("test-only")):
+            with self.assertLogs(CLIENT.application.logger, level="ERROR"):
+                response = CLIENT.get("/api/v1/series")
+            self.assertEqual(response.status_code, 500)
+            self.assertNotIn(b"test-only", response.data)
