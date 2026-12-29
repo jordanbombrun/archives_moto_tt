@@ -31,6 +31,7 @@ class Results(unittest.TestCase):
             race_name="Alès", race_location="Gard", race_date="2025-01-26",
             race_serie_id="1", race_format_id=str(fmt), race_category_id="1", **options))
         response.request.close()
+        response.request.environ["wsgi.input"].close()
         return response
 
     def test_file(self):
@@ -76,3 +77,30 @@ class Results(unittest.TestCase):
         self.assertEqual(history.data.count(b"Trial de "), 3)
         self.assertNotIn("Alès".encode(), history.data)
         self.assertEqual(CLIENT.get("/lister_courses/rider_id=9999").status_code, 404)
+
+    def test_details(self):
+        self.assertIn(b"race_file", CLIENT.get("/ajouter_course").data)
+        self.assertEqual(self.submit(HTML).status_code, 303)
+        page = CLIENT.get("/details_courses/course_id=1")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"KABAKCHIEV Teodor", page.data)
+        self.assertIn(b"/lister_courses/rider_id=1", page.data)
+        details = CLIENT.get("/details_courses/course_id=1&rider_id=1")
+        self.assertIn(b"14:34:00", details.data)
+        self.assertIn(b"10:07:00", details.data)
+
+    def test_podium(self):
+        seed()
+        for race, points in enumerate((27, 23, 17), 1):
+            page = CLIENT.get(f"/details_courses/course_id={race}&rider_id=1")
+            self.assertIn(f"{points} points".encode(), page.data)
+            self.assertIn(b"TR1", page.data)
+            self.assertNotIn(b"Chronos", page.data)
+
+    def test_trial_limits(self):
+        from RankingMotoApp.app.services.trial import save_zones
+        with DB.get_db_cursor() as cur:
+            with self.assertRaises(ValueError):
+                save_zones(cur, 1, [[0]] * 4)
+            save_zones(cur, 1, [[5] * 10] * 3)
+            self.assertEqual(cur.execute("SELECT SUM(feet) FROM trial_score").fetchone()[0], 150)

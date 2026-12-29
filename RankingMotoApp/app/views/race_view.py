@@ -73,7 +73,10 @@ def render_race_details(race_id: int):
     elif participations == DBReport.GET_NOT_FOUND:
         participations = []
 
-    return render_template('race_details.html', race=race_obj, participations=participations, scores=results(race_id))
+    scores = results(race_id)
+    if scores:
+        participations.sort(key=lambda p: (p.final_position or float("inf"), scores.get(p.db_id, {}).get("total", float("inf"))))
+    return render_template("race_details.html", race=race_obj, participations=participations, scores=scores)
 
 def render_rider_details_on_race(race_id: int, rider_id: int):
     try:
