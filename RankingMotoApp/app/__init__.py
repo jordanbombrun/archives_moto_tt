@@ -4,6 +4,7 @@ from flask import Flask
 
 def create_app(config=None):
     from .routes import web, api
+    from . import diagnostics
 
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=6 * 1024 * 1024)
@@ -12,4 +13,5 @@ def create_app(config=None):
     Bootstrap5(app)
     app.register_blueprint(web)
     app.register_blueprint(api)
+    diagnostics.configure(app)
     return app
