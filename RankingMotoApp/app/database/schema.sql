@@ -119,3 +119,18 @@ CREATE TABLE IF NOT EXISTS "format" (
 	"name" VARCHAR NOT NULL UNIQUE,
 	PRIMARY KEY("id")	
 );
+
+-- Les résultats publiés peuvent ne préciser que le total du tour.
+CREATE TABLE IF NOT EXISTS trial_score (
+    participation_id INTEGER NOT NULL REFERENCES participation(id) ON DELETE CASCADE,
+    lap INTEGER NOT NULL CHECK(lap BETWEEN 1 AND 3),
+    zone INTEGER NOT NULL CHECK(zone BETWEEN 1 AND 10),
+    feet INTEGER NOT NULL CHECK(typeof(feet)='integer' AND feet BETWEEN 0 AND 5),
+    PRIMARY KEY(participation_id, lap, zone)
+);
+CREATE TABLE IF NOT EXISTS trial_summary (
+    participation_id INTEGER NOT NULL REFERENCES participation(id) ON DELETE CASCADE,
+    lap INTEGER NOT NULL CHECK(lap BETWEEN 1 AND 3),
+    points INTEGER NOT NULL CHECK(points BETWEEN 0 AND 50),
+    PRIMARY KEY(participation_id, lap)
+);
