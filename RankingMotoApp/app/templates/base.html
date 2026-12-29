@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archives MotoTT</title>
+  {{ bootstrap.load_css() }}
+  <style>
+    body {background:#f4f6fa;color:#172734}
+    nav {background:#123544}
+    nav a {color:white;text-decoration:none;padding:.6rem}
+    nav a:hover,nav a.active {color:#ffd47d}
+    main {overflow-x:auto;background:white;border-radius:1rem}
+    h1 {font-size:1.75rem} h2 {font-size:1.3rem;margin:1.5rem 0 1rem}
+    label,input,select {margin:.3rem 0;max-width:100%}
+    input,select,textarea {border:1px solid #879ab1;padding:.45rem;border-radius:.3rem}
+    input[type=submit],button {background:#145865;color:white;padding:.5rem 1rem;border:none;border-radius:.3rem}
+  </style>
+</head>
+<body>
+{% include "nav.html" %}
+<main class="container p-4 my-4">{% block content %}{% endblock %}</main>
+</body></html>

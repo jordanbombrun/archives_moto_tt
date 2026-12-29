@@ -1,18 +1,5 @@
-<nav style="margin-bottom: 20px;">
-    <a href="{{ url_for('web.render_home') }}"
-       style="padding:8px; {% if active_page == 'home' %}font-weight:bold; color:blue;{% endif %}">
-        Accueil
-    </a>
-    <a href="{{ url_for('web.render_list_all_race') }}"
-       style="padding:8px; {% if active_page == 'list_race' %}font-weight:bold; color:blue;{% endif %}">
-        Liste des courses
-    </a>
-        <a href="{{ url_for('web.render_list_all_serie') }}"
-       style="padding:8px; {% if active_page == 'list_serie' %}font-weight:bold; color:blue;{% endif %}">
-        Liste des championnats
-    </a>
-    <a href="{{ url_for('web.render_form_add_race') }}"
-       style="padding:8px; {% if active_page == 'add_race' %}font-weight:bold; color:blue;{% endif %}">
-        Ajouter une course
-    </a>
-</nav>
+<nav><div class="container d-flex align-items-center flex-wrap py-2">
+{% for page,endpoint,label in [('home','render_home','MotoTT'),('list_race','render_list_all_race','Courses'),('list_serie','render_list_all_serie','Championnats'),('add_race','render_form_add_race','Ajouter une course')] %}
+<a class="{{ 'active' if page == active_page }}" href="{{ url_for('web.'+endpoint) }}">{{ label }}</a>
+{% endfor %}
+</div></nav>

@@ -1,3 +1,4 @@
+from flask_bootstrap import Bootstrap5
 from flask import Flask
 
 
@@ -7,6 +8,8 @@ def create_app(config=None):
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=6 * 1024 * 1024)
     app.config.update(config or {})
+    app.config["BOOTSTRAP_SERVE_LOCAL"] = True
+    Bootstrap5(app)
     app.register_blueprint(web)
     app.register_blueprint(api)
     return app
