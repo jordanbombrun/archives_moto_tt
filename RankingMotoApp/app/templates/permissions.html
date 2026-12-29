@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Droits des organisateurs</h1>
+{% if users %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Organisateur <select name="uid">{% for u in users %}<option value="{{ u.id }}">{{ u.login }}</option>{% endfor %}</select></label>
+<label>Périmètre <select name="scope">
+<optgroup label="Séries">{% for s in series %}<option value="series:{{ s.id }}">{{ s.name }} · {{ s.year }}</option>{% endfor %}</optgroup>
+<optgroup label="Courses">{% for r in races %}<option value="race:{{ r.id }}">{{ r.name }} · {{ r.date }}</option>{% endfor %}</optgroup>
+</select></label><button>Autoriser</button>
+</form>
+{% else %}Créez un compte organisateur sur le serveur avec la commande Flask account.{% endif %}
+{% for p in grants %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="uid" value="{{ p.account_id }}">
+<input type="hidden" name="scope" value="{{ 'race:'~p.race_id if p.race_id else 'series:'~p.serie_id }}">
+{{ p.login }} · {{ p.race or p.series }} · {{ p.date or p.year }}
+<button name="action" value="remove">Retirer</button>
+</form>
+{% endfor %}
+{% endblock %}

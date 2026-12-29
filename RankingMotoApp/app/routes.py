@@ -136,3 +136,20 @@ def manage(rider):
         return redirect(request.path, 303)
     clubs = rows("SELECT year,club FROM membership WHERE rider_id=? ORDER BY year DESC", rider)
     return render_template("manage.html", pilot=pilot, matches=matches, clubs=clubs)
+
+
+@web.post("/courses/<int:race_id>/import")
+def populate_event(race_id):
+    from flask import request, redirect, url_for
+    from requests import RequestException
+    from .services.html_import import source, populate
+
+    if not allowed(race=race_id):
+        abort(403)
+    try:
+        populate(race_id, source(request.form.get("race_url", "").strip(), request.files.get("race_file")))
+    except RequestException:
+        abort(502)
+    except (ValueError, OverflowError):
+        abort(400)
+    return redirect(url_for("web.render_race_details", race_id=race_id), 303)

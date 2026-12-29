@@ -97,34 +97,54 @@ def import_race(form, data):
                         [(race, n) for n in categories])
         if data is None:
             return race
-        pilots = {}
-        current = None
-        for pos, number, rider, lap, values in rows(data, trial):
-            if number:
-                current = integer(number, 0)
-                if current not in pilots:
-                    rider = label(rider)
-                    cur.execute("INSERT OR IGNORE INTO rider(name) VALUES(?)", (rider,))
-                    cur.execute("""INSERT INTO participation(race_id,rider_id,number,category_id,final_position)
-                                   SELECT ?,id,?,?,? FROM rider WHERE name=?""",
-                                (race, current, categories[0] if len(categories)==1 else None,
-                                 integer(pos) if pos.isdecimal() else None, rider))
-                    pilots[current] = (cur.lastrowid, rider, {})
-            if current is None:
-                raise ValueError("Dossard manquant")
-            pid, original, laps = pilots[current]
-            if lap in laps or (rider and rider != original):
-                raise ValueError("Passage incohérent")
-            laps[lap] = values
-        if not pilots:
-            raise ValueError("Aucun résultat")
-        for pid, _, laps in pilots.values():
-            if trial:
-                if sorted(laps) != list(range(1, len(laps)+1)):
-                    raise ValueError("Tours incomplets")
-                save_zones(cur, pid, [laps[i] for i in sorted(laps)])
-            else:
-                cur.executemany("INSERT INTO chrono(participation_id,current_lap,current_pt,time) VALUES(?,?,?,?)",
-                                [(pid, lap, cp, t) for lap in sorted(laps)
-                                 for cp, t in enumerate(laps[lap], 1)])
+        insert_results(cur, race, categories, trial, data)
         return race
+
+
+def populate(race, data):
+    """Attach results only to an empty event. Never overwrite published timings."""
+    with DatabaseConnection.get_db_cursor() as cur:
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.execute("BEGIN IMMEDIATE")
+        if cur.execute("SELECT 1 FROM participation WHERE race_id=?", (race,)).fetchone():
+            from werkzeug.exceptions import Conflict
+            raise Conflict()
+        fmt = cur.execute("SELECT f.name FROM race r JOIN format f ON r.format_id=f.id WHERE r.id=?",
+                          (race,)).fetchone()
+        if not fmt:
+            raise ValueError("Course absente")
+        categories = [r[0] for r in cur.execute("SELECT category_id FROM race_category WHERE race_id=?", (race,))]
+        insert_results(cur, race, categories, fmt[0] == "Trial", data)
+
+
+def insert_results(cur, race, categories, trial, data):
+    pilots = {}
+    current = None
+    for pos, number, rider, lap, values in rows(data, trial):
+        if number:
+            current = integer(number, 0)
+            if current not in pilots:
+                rider = label(rider)
+                cur.execute("INSERT OR IGNORE INTO rider(name) VALUES(?)", (rider,))
+                cur.execute("""INSERT INTO participation(race_id,rider_id,number,category_id,final_position)
+                               SELECT ?,id,?,?,? FROM rider WHERE name=?""",
+                            (race, current, categories[0] if len(categories)==1 else None,
+                             integer(pos) if pos.isdecimal() else None, rider))
+                pilots[current] = (cur.lastrowid, rider, {})
+        if current is None:
+            raise ValueError("Dossard manquant")
+        pid, original, laps = pilots[current]
+        if lap in laps or (rider and rider != original):
+            raise ValueError("Passage incohérent")
+        laps[lap] = values
+    if not pilots:
+        raise ValueError("Aucun résultat")
+    for pid, _, laps in pilots.values():
+        if trial:
+            if sorted(laps) != list(range(1, len(laps)+1)):
+                raise ValueError("Tours incomplets")
+            save_zones(cur, pid, [laps[i] for i in sorted(laps)])
+        else:
+            cur.executemany("INSERT INTO chrono(participation_id,current_lap,current_pt,time) VALUES(?,?,?,?)",
+                            [(pid, lap, cp, t) for lap in sorted(laps)
+                             for cp, t in enumerate(laps[lap], 1)])

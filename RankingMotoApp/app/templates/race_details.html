@@ -12,6 +12,11 @@
         <li>Format : {% if race.format %}{{ race.format.name }}{% else %}-{% endif %}</li>
     </ul>
 
+    {% if not participations and allowed(race=race.db_id) %}
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('web.populate_event', race_id=race.db_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>URL MotoTT <input type="url" name="race_url"></label> ou <label>HTML <input type="file" name="race_file"></label>
+    <button>Importer les résultats</button></form>{% endif %}
     {% if tables %}{% include "standings.html" %}{% else %}
     <h2>Participations</h2>
     <table class="table table-striped table-hover">

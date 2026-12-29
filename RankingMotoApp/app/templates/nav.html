@@ -5,5 +5,6 @@
 {% endif %}
 {% endfor %}
 <a href="/pilotes">Pilotes et clubs</a>
+{% if g.account and g.account.admin %}<a href="/droits">Droits</a>{% endif %}
 {% if g.account %}<form action="/deconnexion" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Déconnexion</button></form>{% else %}<a href="/connexion">Connexion</a>{% endif %}
 </div></nav>

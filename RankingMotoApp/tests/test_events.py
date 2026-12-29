@@ -125,3 +125,25 @@ class Events(TestCase):
                 response = CLIENT.get("/api/v1/series")
             self.assertEqual(response.status_code, 500)
             self.assertNotIn(b"test-only", response.data)
+
+    def test_scoped_import(self):
+        from io import BytesIO
+        from RankingMotoApp.app.database.store import transaction
+
+        self.event()
+        with transaction() as conn:
+            conn.exec_driver_sql("INSERT INTO account VALUES(2, 'orga','!',0)")
+        client = CLIENT.application.test_client()
+        with client.session_transaction() as session:
+            session["uid"] = 2
+        grant = dict(uid=2, scope="race:1")
+        self.assertEqual(client.post("/droits", data=grant).status_code, 403)
+        self.assertEqual(CLIENT.post("/droits", data=grant).status_code, 303)
+        self.assertIn(b"orga", CLIENT.get("/droits").data)
+        html = (b"<table><tr><th>Pos</th><th>No</th><th>Nom</th><th>Tour</th><th>CP</th></tr>"
+                b"<tr><td>1</td><td>2</td><td>Test</td><td>1</td><td>12:34</td></tr></table>")
+        for status in (303, 409):
+            result = client.post("/courses/1/import", data=dict(race_file=(BytesIO(html), "race.html")))
+            self.assertEqual(result.status_code, status)
+        self.assertEqual(CLIENT.post("/droits", data=dict(grant, action="remove")).status_code, 303)
+        self.assertEqual(client.post("/courses/1/import").status_code, 403)

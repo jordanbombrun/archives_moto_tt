@@ -71,8 +71,39 @@ def install(app):
         user = rows("SELECT id FROM account WHERE login=? AND admin=0", login)
         if not user or (race is None) == (series is None):
             raise click.UsageError("Choisir un organisateur et une course ou une série.")
-        args = (user[0]["id"], race, series)
-        with transaction() as conn:
-            conn.exec_driver_sql("DELETE FROM permission WHERE account_id=? AND race_id IS ? AND serie_id IS ?", args)
-            if not revoke:
-                conn.exec_driver_sql("INSERT INTO permission(account_id,race_id,serie_id) VALUES(?,?,?)", args)
+        set_permission(user[0]["id"], race, series, revoke)
+
+    app.add_url_rule("/droits", view_func=permissions, methods=["GET", "POST"])
+
+
+def set_permission(uid, race, series, revoke):
+    args = (uid, race, series)
+    with transaction() as conn:
+        conn.exec_driver_sql("DELETE FROM permission WHERE account_id=? AND race_id IS ? AND serie_id IS ?", args)
+        if not revoke:
+            conn.exec_driver_sql("INSERT INTO permission(account_id,race_id,serie_id) VALUES(?,?,?)", args)
+
+
+def permissions():
+    from .services.validation import integer
+
+    if not allowed():
+        abort(403)
+    users = rows("SELECT id,login FROM account WHERE admin=0")
+    if request.method == "POST":
+        uid = integer(request.form["uid"])
+        if not any(user["id"] == uid for user in users):
+            abort(400)
+        kind, _, key = request.form["scope"].partition(":")
+        if kind not in ("race", "series"):
+            abort(400)
+        target = integer(key)
+        set_permission(uid, target if kind == "race" else None, target if kind == "series" else None,
+                       request.form.get("action") == "remove")
+        return redirect(request.path, 303)
+    grants = rows("""SELECT a.login,p.account_id,p.race_id,p.serie_id,r.name race,r.date,s.name series,s.year
+                     FROM permission p JOIN account a ON a.id=p.account_id
+                     LEFT JOIN race r ON r.id=p.race_id LEFT JOIN serie s ON s.id=p.serie_id""")
+    return render_template("permissions.html", users=users, grants=grants,
+                           races=rows("SELECT id,name,date FROM race ORDER BY date DESC"),
+                           series=rows("SELECT id,name,year FROM serie ORDER BY year DESC"))
