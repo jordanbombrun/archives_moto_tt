@@ -84,6 +84,8 @@ def import_race(form, data):
         race = cur.lastrowid
         cur.executemany("INSERT INTO race_category(race_id,category_id) VALUES(?,?)",
                         [(race, n) for n in categories])
+        if data is None:
+            return race
         pilots = {}
         current = None
         for pos, number, rider, lap, values in rows(data, trial):
