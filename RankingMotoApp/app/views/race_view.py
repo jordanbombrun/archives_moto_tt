@@ -217,6 +217,11 @@ def render_rider_races(rider_id):
         ids = cursor.execute("SELECT race_id FROM participation WHERE rider_id=? ORDER BY race_id DESC",
                              (rider_id,)).fetchall()
     races = [race_service.get_race_by_id(row[0]) for row in ids]
+    from RankingMotoApp.app.dao.race_dao import dao_get_categories_for_race
+    for race in races:
+        if race not in (DBReport.GET_ERROR, DBReport.GET_NOT_FOUND):
+            categories = dao_get_categories_for_race(race.db_id)
+            race.race_categories = categories if isinstance(categories, list) else []
     if DBReport.GET_ERROR in races:
         return "Erreur de lecture", 500
     return render_template("list_race.html", races=races, rider_name=rider[0])

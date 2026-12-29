@@ -62,3 +62,17 @@ class Results(unittest.TestCase):
             self.assertEqual(self.submit(sheet(points), 10).status_code, 400)
         self.assertEqual(self.submit(sheet([0, 5, 2]), 10).status_code, 303)
         self.assertIn(b"7 points", CLIENT.get("/details_courses/course_id=1&rider_id=1").data)
+
+    def test_lists(self):
+        seed()
+        seed()
+        self.assertEqual(self.submit(HTML).status_code, 303)
+        for path in ("/lister_courses", "/lister_courses/serie_id=1"):
+            page = CLIENT.get(path)
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("Alès".encode(), page.data)
+            self.assertIn(b"/details_courses/course_id=4", page.data)
+        history = CLIENT.get("/lister_courses/rider_id=1")
+        self.assertEqual(history.data.count(b"Trial de "), 3)
+        self.assertNotIn("Alès".encode(), history.data)
+        self.assertEqual(CLIENT.get("/lister_courses/rider_id=9999").status_code, 404)
