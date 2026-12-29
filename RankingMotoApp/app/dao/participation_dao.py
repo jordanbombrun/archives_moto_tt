@@ -1,3 +1,4 @@
+from RankingMotoApp.app.models.race import Category
 import sqlite3
 from RankingMotoApp.app.dao.race_dao import *
 from RankingMotoApp.app.dao.tables_names import Table
@@ -54,6 +55,10 @@ def dao_get_participation_by_race_rider(race_p: Race, rider_p: Rider):
                     final_position=row[6],  # final_position est à l'index 6
                     race=race_p
                 )
+                if row[4]:
+                    category = cursor.execute("SELECT name FROM category WHERE id=?", (row[4],)).fetchone()
+                    if category:
+                        participation.category = Category(category[0], row[4])
                 return participation
         return DBReport.GET_NOT_FOUND
     except Exception:

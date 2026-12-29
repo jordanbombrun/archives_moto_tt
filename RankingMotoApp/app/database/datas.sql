@@ -9,3 +9,4 @@ INSERT OR IGNORE INTO format (name)
 VALUES ('Enduro'), ('Cross country'), ('Endurance'), ('Enduro extrême'), ('Motocross'), ('Supercross'), ('Enduro sprint'), ('Rallye'), ('Super enduro');
 INSERT OR IGNORE INTO format(name) VALUES ('Trial');
 INSERT OR IGNORE INTO serie(name,year) VALUES ('Championnat de Ligue Île-de-France Trial',2025);
+INSERT OR IGNORE INTO category(name) VALUES ('TR1'), ('TR2+'), ('TR2'), ('TR3+'), ('TR3'), ('TR4+'), ('TR4'), ('MINITRIAL 1'), ('MINITRIAL 2'), ('MINITRIAL 3');
