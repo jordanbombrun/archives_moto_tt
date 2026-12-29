@@ -8,3 +8,4 @@ VALUES ('Extrême challenge', 2025), ('Ligue Aura enduro', 2025), ('Ligue Aura e
 INSERT OR IGNORE INTO format (name)
 VALUES ('Enduro'), ('Cross country'), ('Endurance'), ('Enduro extrême'), ('Motocross'), ('Supercross'), ('Enduro sprint'), ('Rallye'), ('Super enduro');
 INSERT OR IGNORE INTO format(name) VALUES ('Trial');
+INSERT OR IGNORE INTO serie(name,year) VALUES ('Championnat de Ligue Île-de-France Trial',2025);
