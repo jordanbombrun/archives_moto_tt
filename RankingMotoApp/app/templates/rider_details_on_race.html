@@ -22,6 +22,13 @@
     <li>Catégorie : {% if participation.category %}{{ participation.category.name }}{% else %}-{% endif %}</li>
 </ul>
 
+{% if score %}
+<h2>Trial · {{ score.total }} points</h2>
+{% for lap, entries in score.laps.items() %}
+<p>Tour {{ lap }} · {{ entries|sum(attribute=1) }} points</p>
+{% for zone, feet in entries if zone %}Zone {{ zone }} : {{ feet }} pieds {% endfor %}
+{% endfor %}
+{% else %}
 <h2>Chronos</h2>
 <table border="1">
     <thead>
@@ -43,6 +50,7 @@
         {% endfor %}
     </tbody>
 </table>
+{% endif %}
 
 {% else %}
     <p>Course et/ou pilote introuvable.</p>

@@ -1,3 +1,4 @@
+from RankingMotoApp.app.services.trial import results
 from flask import make_response, render_template, request
 from RankingMotoApp.app.services.race_service import RaceService
 from RankingMotoApp.app.services.racedatas_service import RaceDatasService
@@ -68,7 +69,7 @@ def render_race_details(race_id: int):
     elif participations == DBReport.GET_NOT_FOUND:
         participations = []
 
-    return render_template('race_details.html', race=race_obj, participations=participations)
+    return render_template('race_details.html', race=race_obj, participations=participations, scores=results(race_id))
 
 def render_rider_details_on_race(race_id: int, rider_id: int):
     try:
@@ -122,7 +123,7 @@ def render_rider_details_on_race(race_id: int, rider_id: int):
             chrono['time_formatted'] = '-'
         
     # render a template showing rider details on the race
-    return render_template('rider_details_on_race.html', race=race_obj, participation=selected_participation, chronos=chronos)
+    return render_template('rider_details_on_race.html', race=race_obj, participation=selected_participation, chronos=chronos, score=results(race_id).get(selected_participation.db_id))
 
 
 def race_added():
