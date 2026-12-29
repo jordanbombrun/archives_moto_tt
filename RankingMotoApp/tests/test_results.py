@@ -104,3 +104,19 @@ class Results(unittest.TestCase):
                 save_zones(cur, 1, [[0]] * 4)
             save_zones(cur, 1, [[5] * 10] * 3)
             self.assertEqual(cur.execute("SELECT SUM(feet) FROM trial_score").fetchone()[0], 150)
+
+    def test_trial_championship_initialization(self):
+        from RankingMotoApp.app.database.init_db import initialize
+
+        for _ in range(2):
+            initialize()
+            with DB.get_db_cursor() as cur:
+                series = cur.execute("SELECT id FROM serie WHERE name LIKE '%Trial' AND year=2025").fetchone()[0]
+                counts = cur.execute("""SELECT count(DISTINCT r.id), count(p.id)
+                                        FROM race r LEFT JOIN participation p ON p.race_id=r.id
+                                        WHERE r.serie_id=?""", (series,)).fetchone()
+                self.assertEqual(counts, (3, 9))
+            page = CLIENT.get(f"/lister_courses/serie_id={series}")
+            self.assertEqual(page.status_code, 200)
+            for town in ("Maisse", "Nemours", "Marcoussis"):
+                self.assertEqual(page.data.count(f"Trial de {town}".encode()), 1)
