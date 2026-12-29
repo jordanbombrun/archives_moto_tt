@@ -23,6 +23,8 @@
         <select name="race_serie_id" id="race_serie_id" required>
             {% for serie in series %}
                 <option value="{{ serie.db_id }}">{{ serie.name }}</option>
+            {% else %}
+                <option value="" disabled selected>Aucun championnat disponible</option>
             {% endfor %}
         </select>
     </div>
@@ -31,6 +33,8 @@
         <select name="race_format_id" id="race_format_id" required>
             {% for format in formats %}
                 <option value="{{ format.db_id }}">{{ format.name }}</option>
+            {% else %}
+                <option value="" disabled selected>Aucun format disponible</option>
             {% endfor %}
         </select>
     </div>  
@@ -41,6 +45,8 @@
             <label>
                 <input type="checkbox" name="race_category_id" value="{{ category.db_id }}">{{ category.name }}
             </label><br>
+        {% else %}
+            <p>Aucune catégorie disponible.</p>
         {% endfor %}
         </div>
     </div>

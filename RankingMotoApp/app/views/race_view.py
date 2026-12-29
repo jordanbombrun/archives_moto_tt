@@ -10,28 +10,23 @@ rider_service = RiderService()
 race_datas_service = RaceDatasService()
 
 def render_form_add_race():
-    result_get_series = race_service.get_all_series()
-    if result_get_series != DBReport.GET_NOT_FOUND and result_get_series != DBReport.GET_ERROR:
-        series = result_get_series
-    else:
-        series = None
-    result_get_formats = race_service.get_all_formats()
-    if result_get_formats != DBReport.GET_NOT_FOUND and result_get_formats != DBReport.GET_ERROR:
-        formats = result_get_formats
-    else:
-        formats = None
-    result_get_categories = race_service.get_all_categories()
-    if result_get_categories != DBReport.GET_NOT_FOUND and result_get_categories != DBReport.GET_ERROR:
-        categories = result_get_categories
-    else:
-        categories = None
+    series = race_service.get_all_series()
+    formats = race_service.get_all_formats()
+    categories = race_service.get_all_categories()
+    if DBReport.GET_ERROR in (series, formats, categories):
+        return make_response('Erreur pendant la récupération des options de course.', 500)
+    series = [] if series == DBReport.GET_NOT_FOUND else series
+    formats = [] if formats == DBReport.GET_NOT_FOUND else formats
+    categories = [] if categories == DBReport.GET_NOT_FOUND else categories
     return render_template('add_race.html', active_page='add_race',series=series, formats=formats, categories=categories)
     
 def render_list_all_race():
     res_get_races = race_service.get_all_races()
-    if res_get_races != DBReport.GET_NOT_FOUND and res_get_races != DBReport.GET_ERROR: 
-        return render_template('list_race.html', active_page='list_race', races=res_get_races)
-    return make_response('Erreur pendant la récupération des courses')
+    if res_get_races == DBReport.GET_ERROR:
+        return make_response('Erreur pendant la récupération des courses', 500)
+    if res_get_races == DBReport.GET_NOT_FOUND:
+        res_get_races = []
+    return render_template('list_race.html', active_page='list_race', races=res_get_races)
 
 def render_list_races_for_serie(serie_id: int):
     try:
@@ -42,12 +37,16 @@ def render_list_races_for_serie(serie_id: int):
         return make_response('Identifiant de série invalide.', 400)
 
     res_get_serie = race_service.get_serie_by_id(serie_id_int)
-    if res_get_serie == DBReport.GET_NOT_FOUND or res_get_serie == DBReport.GET_ERROR:
+    if res_get_serie == DBReport.GET_ERROR:
+        return make_response('Erreur pendant la récupération du championnat.', 500)
+    if res_get_serie == DBReport.GET_NOT_FOUND:
         return make_response('Série non trouvée.', 404)
     res_get_races = race_service.get_all_race_for_serie(serie_id_int)
-    if res_get_races != DBReport.GET_NOT_FOUND and res_get_races != DBReport.GET_ERROR:
-        return render_template('list_race.html', active_page='', races=res_get_races, serie=res_get_serie)
-    return make_response('Erreur pendant la récupération des courses pour cette série')
+    if res_get_races == DBReport.GET_ERROR:
+        return make_response('Erreur pendant la récupération des courses pour cette série', 500)
+    if res_get_races == DBReport.GET_NOT_FOUND:
+        res_get_races = []
+    return render_template('list_race.html', active_page='', races=res_get_races, serie=res_get_serie)
 
 def render_race_details(race_id: int):
     try:
@@ -65,7 +64,7 @@ def render_race_details(race_id: int):
     # participations = dao_get_participations_by_race(race_obj.db_id)
     participations = rider_service.get_participations_by_race(race_obj.db_id)
     if participations == DBReport.GET_ERROR:
-        participations = None
+        return make_response('Erreur pendant la récupération des participations.', 500)
     elif participations == DBReport.GET_NOT_FOUND:
         participations = []
 
@@ -166,9 +165,11 @@ def add_serie():
 
 def render_list_all_serie():
     res_get_series = race_service.get_all_series()
-    if res_get_series != DBReport.GET_NOT_FOUND and res_get_series != DBReport.GET_ERROR: 
-        return render_template('list_serie.html', active_page='list_serie', series=res_get_series)
-    return make_response('Erreur pendant la récupération des courses')
+    if res_get_series == DBReport.GET_ERROR:
+        return make_response('Erreur pendant la récupération des championnats.', 500)
+    if res_get_series == DBReport.GET_NOT_FOUND:
+        res_get_series = []
+    return render_template('list_serie.html', active_page='list_serie', series=res_get_series)
 
 # def add_race_from_url():
 #     datas_list = []

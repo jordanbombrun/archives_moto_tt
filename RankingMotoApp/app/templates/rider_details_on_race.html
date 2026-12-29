@@ -23,28 +23,26 @@
 </ul>
 
 <h2>Chronos</h2>
-{% if chronos and chronos|length > 0 %}
-    <table border="1">
-        <thead>
+<table border="1">
+    <thead>
+        <tr>
+            <th>Tour</th>
+            <th>Point de contrôle</th>
+            <th>Temps</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for chrono in chronos %}
             <tr>
-                <th>Tour</th>
-                <th>Point de contrôle</th>
-                <th>Temps</th>
+                <td>{{ chrono.current_lap if chrono.current_lap is not none else '-' }}</td>
+                <td>{{ chrono.current_pt if chrono.current_pt is not none else '-' }}</td>
+                <td>{{ chrono.time_formatted }}</td>
             </tr>
-        </thead>
-        <tbody>
-            {% for chrono in chronos %}
-                <tr>
-                    <td>{{ chrono.current_lap if chrono.current_lap is not none else '-' }}</td>
-                    <td>{{ chrono.current_pt if chrono.current_pt is not none else '-' }}</td>
-                    <td>{{ chrono.time_formatted }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>Aucun chrono enregistré pour ce participant.</p>
-{% endif %}
+        {% else %}
+            <tr><td colspan="3">Aucun chrono enregistré pour ce participant.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
 
 {% else %}
     <p>Course et/ou pilote introuvable.</p>

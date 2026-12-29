@@ -47,6 +47,10 @@
                 <a href="{{ url_for('render_race_details', race_id=race.db_id) }}">Voir</a>
             </td>
         </tr>
+        {% else %}
+        <tr>
+            <td colspan="7">Aucune course enregistrée pour le moment.</td>
+        </tr>
         {% endfor %}
     </tbody>
 </table>
