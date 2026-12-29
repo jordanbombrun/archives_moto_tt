@@ -73,6 +73,8 @@ def rows(data, trial):
 def import_race(form, data):
     days = integer(form.get("days", 1), 1, 31)
     combined = int(form.get("combined") == "1")
+    if form.get("combined") not in (None, "1"):
+        raise ValueError("Option invalide")
     if days > 1 and not form.getlist("race_category_id"):
         raise ValueError("Catégorie obligatoire")
     if combined and days == 1:
@@ -80,6 +82,8 @@ def import_race(form, data):
     name = form["race_name"].strip()
     day = date.fromisoformat(form["race_date"]).isoformat()
     categories = [int(n) for n in form.getlist("race_category_id")]
+    if not 1900 <= date.fromisoformat(day).year <= 2100:
+        raise ValueError("Année hors limites")
     if not name:
         raise ValueError("Nom manquant")
     with DatabaseConnection.get_db_cursor() as cur:

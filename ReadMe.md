@@ -61,3 +61,68 @@ Les [résultats de la Ligue](https://liguemoto-idf.org/4A/index.php/resultats/tr
 donnent des totaux par tour sans détail par zone.
 
 Tests isolés : `python -m unittest discover -s RankingMotoApp/tests -v`.
+
+## Mise à niveau de codex/dev
+
+Depuis la racine, dans l’environnement virtuel, arrêter le serveur, sauvegarder
+`RankingMotoApp/app/database/archivesmotott.db` puis lancer ces commandes.
+
+```bash
+python -m pip install -r requirements.txt
+python RankingMotoApp/app/database/init_db.py
+python -m flask --app RankingMotoApp.app account admin --admin
+python -m flask --app RankingMotoApp.app account mon-organisateur
+python -m flask --app RankingMotoApp.app run
+```
+
+La commande account demande un mot de passe de 12 à 256 caractères. Ne créer
+chaque compte qu’une fois. Un seul administrateur est autorisé. Aucune inscription
+publique. Dans Droits, attribuer ou retirer une course ou un championnat annuel.
+Un droit sur une course autorise l’import si elle est vide et la saisie des temps
+journaliers. Un droit sur une série permet aussi d’y créer des courses.
+Les droits se cumulent. En ligne de commande, utiliser par exemple
+`python -m flask --app RankingMotoApp.app grant mon-organisateur --race 4`,
+ou remplacer --race par --series. Ajouter --revoke pour retirer ce droit.
+
+Pour le VPS, définir MOTOTT_SECRET avec une valeur aléatoire persistante commune
+aux processus, et MOTOTT_HTTPS=1 derrière HTTPS. Sans secret configuré les
+sessions sont propres au processus et perdues au redémarrage. Utiliser un serveur
+WSGI de production sans débogueur. Les journaux motott.log dans le répertoire
+instance tournent à 2 Mo avec trois sauvegardes. Prévoir un seul processus pour
+la rotation locale et protéger le formulaire de connexion contre les requêtes
+répétées au niveau du proxy.
+
+## Classements et identité
+
+Pour l’enduro, saisir la date de départ, 2 à 31 jours consécutifs, au moins une
+catégorie et, si souhaité, cocher le combiné. Sur la fiche course, saisir ou
+modifier chaque pilote. Un passage HTML est une heure de passage. La durée
+journalière et la pénalité se saisissent séparément, en secondes au millième.
+Le cumul additionne les durées et pénalités par catégorie. Une journée absente
+laisse le temps vide et place le pilote en fin de catégorie sans présumer un abandon.
+Les ex æquo partagent le rang. Les places officielles se saisissent par pilote.
+La première active le classement officiel pour toute la course. Les rangs en
+attente restent vides. Effacer toutes les places et totaux pour rétablir le calcul.
+
+Pilotes et clubs permet la consultation publique par club et année. L’admin
+gère les affiliations facultatives et confirme les fusions après vérification.
+Le numéro appartient à la participation. Le schéma historique conserve un nom
+complet unique. Distinguer les homonymes exacts dans les sources avant import.
+Une double participation à la même course ou deux clubs différents la même
+année bloquent la fusion.
+
+## Structure et API publique
+
+La fabrique Flask enregistre les blueprints web et api. Les deux utilisent
+services/catalog.py et services/standings.py. Les nouvelles requêtes utilisent
+SQLAlchemy Core et SQLite. Les imports historiques restent transactionnels
+via sqlite3. init_db.py applique les migrations Alembic avant les exemples.
+La migration est ascendante. Restaurer la sauvegarde pour revenir en arrière.
+
+Routes GET sous /api/v1 :
+- /series, /series/1/races, /races et /races/1
+- /riders?club=MC&year=2025 et /riders/1/races
+- /races/1/riders/1 pour les passages ou points individuels
+
+Dans /races/1, tables contient les classements journaliers et éventuellement
+le combiné. Les valeurs ms sont exprimées en millisecondes ou null.

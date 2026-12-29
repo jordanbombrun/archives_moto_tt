@@ -79,6 +79,10 @@ def daily_times(race_id):
     if not records or records[0]["days"] < 2:
         abort(404)
     race = records[0]
+    if request.method == "POST" and "pid" in request.args:
+        pilot = rows("SELECT name FROM participation JOIN rider ON rider.id=rider_id WHERE participation.id=? AND race_id=?", request.args["pid"],race_id)
+        if not pilot or request.form["name"] != pilot[0]["name"]:
+            abort(400)
     if request.method == "POST":
         save(race, request.form)
         return redirect(url_for("web.render_race_details", race_id=race_id), 303)

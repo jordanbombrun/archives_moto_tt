@@ -24,6 +24,9 @@ def validate_race(form):
     for category in form.getlist("race_category_id"):
         integer(category)
     try:
-        date.fromisoformat(form["race_date"])
+        start = date.fromisoformat(form["race_date"])
+        days = integer(form.get("days", 1), 1, 31)
+        if (date.max - start).days < days - 1:
+            raise BadRequest()
     except ValueError as exc:
         raise BadRequest() from exc
