@@ -44,3 +44,16 @@ class Events(TestCase):
     def test_separate_days(self):
         self.assertEqual(self.event(combined=False).status_code, 303)
         self.assertEqual(len(self.tables()), 2)
+
+    def test_classic_three_days(self):
+        self.event(days=3)
+        self.save("Pilote A", ["21", "31", "14"], penalty_3="5")
+        self.save("Pilote B", ["20", "30", "20"])
+        self.save("Pilote C", ["", "2", "2"])
+        self.save("Pilote D", ["21", "30", "19"])
+        self.assertEqual(self.save("Erreur", ["10", "-1", "5"]).status_code, 400)
+        tables = self.tables()
+        self.assertEqual(len(tables), 4)
+        self.assertIn("03/06/2026", tables[2]["title"])
+        self.assertEqual([r["ms"] for r in tables[-1]["entries"]], [70000, 70000, 71000, None])
+        self.assertEqual([r["rank"] for r in tables[-1]["entries"]], [1, 1, 3, 4])
