@@ -54,6 +54,7 @@ Exemple de tableau trial à enregistrer en HTML :
 </table>
 ```
 
+L’initialisation importe aussi Alès Trêm 2025 (26 janvier, Extrême challenge) depuis le fichier local `ALESTREM2025.html`. La feuille fournit les passages sans catégorie individuelle.
 L’initialisation charge les podiums TR1 de Maisse, Nemours et Marcoussis (2025).
 Pour une base existante, relancer `python RankingMotoApp/app/database/init_db.py` depuis la racine. Les courses déjà présentes sont conservées.
 Les [résultats de la Ligue](https://liguemoto-idf.org/4A/index.php/resultats/trial/resultats-trial-2025)

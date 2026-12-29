@@ -120,3 +120,24 @@ class Results(unittest.TestCase):
             self.assertEqual(page.status_code, 200)
             for town in ("Maisse", "Nemours", "Marcoussis"):
                 self.assertEqual(page.data.count(f"Trial de {town}".encode()), 1)
+
+    def test_alestrem_initialization(self):
+        from RankingMotoApp.app.database.init_db import initialize
+
+        initialize()
+        initialize()
+        with DB.get_db_cursor() as cur:
+            [(race, series)] = cur.execute(
+                "SELECT id,serie_id FROM race WHERE name='Alès Trêm 2025' AND date='2025-01-26'"
+            ).fetchall()
+            self.assertEqual(cur.execute(
+                "SELECT count(DISTINCT p.id), count(c.id) FROM participation p "
+                "JOIN chrono c ON c.participation_id=p.id WHERE p.race_id=?", (race,)
+            ).fetchone(), (543, 9470))
+            rider = cur.execute("SELECT rider_id FROM participation WHERE race_id=? AND number=4",
+                                (race,)).fetchone()[0]
+        for path in ("/lister_courses", f"/lister_courses/serie_id={series}"):
+            self.assertEqual(CLIENT.get(path).data.count("Alès Trêm 2025".encode()), 1)
+        path = f"/details_courses/course_id={race}"
+        self.assertIn(b"KABAKCHIEV Teodor", CLIENT.get(path).data)
+        self.assertIn(b"14:34:00", CLIENT.get(f"{path}&rider_id={rider}").data)
