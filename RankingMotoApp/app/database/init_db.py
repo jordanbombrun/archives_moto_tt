@@ -1,31 +1,20 @@
-import sqlite3
-import os
+"""Initialisation ou mise à niveau de la base sans supprimer les courses."""
+from pathlib import Path
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-db_path = os.path.join(current_dir, 'archivesmotott.db')
-ddl_script_path = os.path.join(current_dir, 'schema.sql')
-dml_script_path = os.path.join(current_dir, 'datas.sql')
-
-try:
-    connection = sqlite3.connect(db_path)
-
-    # DDL
-    with open(ddl_script_path, 'r') as f:
-        connection.executescript(f.read())
-    print("#######################")
-    print("DDL DB OK")
+if __package__:
+    from .trial_examples import DatabaseConnection, seed
+else:
+    from trial_examples import DatabaseConnection, seed
 
 
-    # DML
-    with open(dml_script_path, 'r') as f:
-        connection.executescript(f.read())
-    print("#######################")
-    print("DML DB OK")
+def initialize():
+    folder = Path(__file__).resolve().parent
+    with DatabaseConnection.get_db_cursor() as cursor:
+        for script in ("schema.sql", "datas.sql"):
+            cursor.executescript((folder / script).read_text(encoding="utf-8"))
+    seed()
 
-except Exception as e:
-    print("#######################")
-    print("init DB KO") 
-    print(f"Erreur : {e}")
-finally:
-    connection.commit()
-    connection.close()
+
+if __name__ == "__main__":
+    initialize()
+    print("Base initialisée avec les trois épreuves de trial 2025.")

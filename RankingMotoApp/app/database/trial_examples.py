@@ -1,7 +1,10 @@
 """Podiums TR1 publiés par la Ligue IDF (totaux par tour, sans ventilation par zone).
 https://liguemoto-idf.org/4A/index.php/resultats/trial/resultats-trial-2025
 """
-from RankingMotoApp.app.database.database_connection import DatabaseConnection
+if __package__:
+    from .database_connection import DatabaseConnection
+else:
+    from database_connection import DatabaseConnection
 
 EVENTS = [
     ("Maisse", "2025-03-30", [

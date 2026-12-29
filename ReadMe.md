@@ -54,9 +54,9 @@ Exemple de tableau trial à enregistrer en HTML :
 </table>
 ```
 
-Pour charger les podiums TR1 de Maisse, Nemours et Marcoussis (2025),
-exécuter `python -m RankingMotoApp.app.database.trial_examples`.
+L’initialisation charge les podiums TR1 de Maisse, Nemours et Marcoussis (2025).
+Pour une base existante, relancer `python RankingMotoApp/app/database/init_db.py` depuis la racine. Les courses déjà présentes sont conservées.
 Les [résultats de la Ligue](https://liguemoto-idf.org/4A/index.php/resultats/trial/resultats-trial-2025)
-donnent des totaux par tour sans détail par zone. Les exemples sont facultatifs.
+donnent des totaux par tour sans détail par zone.
 
 Tests isolés : `python -m unittest discover -s RankingMotoApp/tests -v`.
