@@ -8,11 +8,14 @@ import requests
 
 from RankingMotoApp.app.database.database_connection import DatabaseConnection
 from RankingMotoApp.app.services.trial import save_zones
+from .validation import label, integer
 
 LIMIT = 5 * 1024 * 1024
 
 
 def source(url, upload):
+    if len(url) > 2048:
+        raise ValueError("URL trop longue")
     if url and upload:
         raise ValueError("Choisir une seule source")
     if upload:
@@ -90,15 +93,14 @@ def import_race(form, data):
         current = None
         for pos, number, rider, lap, values in rows(data, trial):
             if number:
-                current = int(number)
+                current = integer(number, 0)
                 if current not in pilots:
-                    if not rider:
-                        raise ValueError("Pilote manquant")
+                    rider = label(rider)
                     cur.execute("INSERT OR IGNORE INTO rider(name) VALUES(?)", (rider,))
                     cur.execute("""INSERT INTO participation(race_id,rider_id,number,category_id,final_position)
                                    SELECT ?,id,?,?,? FROM rider WHERE name=?""",
                                 (race, current, categories[0] if len(categories)==1 else None,
-                                 int(pos) if pos.isdecimal() else None, rider))
+                                 integer(pos) if pos.isdecimal() else None, rider))
                     pilots[current] = (cur.lastrowid, rider, {})
             if current is None:
                 raise ValueError("Dossard manquant")
