@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ pilot.name }} · n° interne {{ pilot.id }}</h1>
+{% for item in clubs %}<p>{{ item.year }} · {{ item.club }}</p>{% endfor %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Saison <input name="year" type="number" required></label>
+<label>Club (vide pour effacer cette saison) <input name="club"></label><button>Enregistrer</button>
+</form>
+<h2>Doublons possibles</h2>
+<p>Vérifiez les historiques. La fusion conserve {{ pilot.name }} et retire l’autre fiche.</p>
+{% for m in matches %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<a href="{{ url_for('web.render_list_all_race',rider_id=m.id) }}">{{ m.name }} ({{ m.id }})</a>
+<label><input name="confirm" type="checkbox" required value="yes"> Même personne</label>
+<button name="merge" value="{{ m.id }}">Fusionner</button></form>
+{% else %}Aucune suggestion.{% endfor %}
+{% endblock %}

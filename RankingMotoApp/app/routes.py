@@ -96,3 +96,43 @@ def daily_times(race_id):
         pilot = found[0]
         daily = {r["day"]: r for r in rows("SELECT * FROM daily_result WHERE participation_id=?", pid)}
     return render_template("times.html", race=race, categories=categories, pilot=pilot, daily=daily)
+
+
+@web.get("/pilotes")
+@api.get("/riders")
+def riders():
+    from flask import request
+    from .services.clubs import directory
+    from .services.validation import integer, label
+
+    year = integer(request.args["year"], 1900, 2100) if request.args.get("year") else None
+    club = label(request.args["club"]) if request.args.get("club") else ""
+    pilots = directory(club, year)
+    return pilots if is_api() else render_template("pilots.html", pilots=pilots, club=club, year=year)
+
+
+@web.route("/pilotes/<int:rider>/gestion", methods=["GET", "POST"])
+def manage(rider):
+    from flask import request, redirect
+    from .database.store import transaction
+    from .services.clubs import similar, merge
+    from .services.validation import integer, label
+
+    if not allowed():
+        abort(403)
+    pilot, matches = similar(rider)
+    if request.method == "POST":
+        if "merge" in request.form:
+            if request.form.get("confirm") != "yes":
+                abort(400)
+            merge(rider, integer(request.form["merge"]))
+        else:
+            year = integer(request.form["year"], 1900, 2100)
+            club = request.form["club"].strip()
+            with transaction() as conn:
+                conn.exec_driver_sql("DELETE FROM membership WHERE rider_id=? AND year=?", (rider, year))
+                if club:
+                    conn.exec_driver_sql("INSERT INTO membership VALUES(?,?,?)", (rider, year, label(club)))
+        return redirect(request.path, 303)
+    clubs = rows("SELECT year,club FROM membership WHERE rider_id=? ORDER BY year DESC", rider)
+    return render_template("manage.html", pilot=pilot, matches=matches, clubs=clubs)

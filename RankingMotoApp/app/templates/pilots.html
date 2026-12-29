@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Pilotes et clubs</h1>
+<form><label>Club <input name="club" value="{{ club }}"></label>
+<label>Saison <input name="year" type="number" value="{{ year or '' }}"></label>
+<button>Filtrer</button></form>
+<table class="table"><thead><tr><th>Pilote</th><th>Club</th><th>Saison</th></tr></thead>
+<tbody>{% for p in pilots %}
+<tr><td><a href="{{ url_for('web.render_list_all_race',rider_id=p.id) }}">{{ p.name }}</a>
+{% if g.account and g.account.admin %}<a href="{{ url_for('web.manage',rider=p.id) }}">Gérer</a>{% endif %}</td>
+<td>{{ p.club or '' }}</td><td>{{ p.year or '' }}</td></tr>
+{% else %}<tr><td colspan="3">Aucun pilote trouvé.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

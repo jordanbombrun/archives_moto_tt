@@ -4,5 +4,6 @@
 <a class="{{ 'active' if page == active_page }}" href="{{ url_for('web.'+endpoint) }}">{{ label }}</a>
 {% endif %}
 {% endfor %}
+<a href="/pilotes">Pilotes et clubs</a>
 {% if g.account %}<form action="/deconnexion" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Déconnexion</button></form>{% else %}<a href="/connexion">Connexion</a>{% endif %}
 </div></nav>
