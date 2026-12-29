@@ -66,3 +66,33 @@ def render_form_add_race():
 
 web.add_url_rule("/course_ajoutee", view_func=race_added, methods=["POST"])
 web.add_url_rule("/ajouter_championnat", view_func=add_serie, methods=["POST"])
+
+
+@web.route("/courses/<int:race_id>/temps", methods=["GET", "POST"])
+def daily_times(race_id):
+    from flask import request, redirect, url_for
+    from .services.standings import save
+
+    if not allowed(race=race_id):
+        abort(403)
+    records = catalog.races(race=race_id)
+    if not records or records[0]["days"] < 2:
+        abort(404)
+    race = records[0]
+    if request.method == "POST":
+        save(race, request.form)
+        return redirect(url_for("web.render_race_details", race_id=race_id), 303)
+    categories = rows("""SELECT c.id,c.name FROM category c JOIN race_category rc ON c.id=rc.category_id
+                         WHERE rc.race_id=?""", race_id)
+    pilot = {}
+    daily = {}
+    if "pid" in request.args:
+        pid = request.args["pid"]
+        found = rows("""SELECT p.number,r.name,p.category_id,o.rank,o.total_ms FROM participation p
+                        JOIN rider r ON r.id=p.rider_id LEFT JOIN official_result o ON o.participation_id=p.id
+                        WHERE p.race_id=? AND p.id=?""", race_id, pid)
+        if not found:
+            abort(404)
+        pilot = found[0]
+        daily = {r["day"]: r for r in rows("SELECT * FROM daily_result WHERE participation_id=?", pid)}
+    return render_template("times.html", race=race, categories=categories, pilot=pilot, daily=daily)

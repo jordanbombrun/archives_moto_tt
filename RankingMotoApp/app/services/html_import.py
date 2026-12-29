@@ -71,6 +71,12 @@ def rows(data, trial):
 
 
 def import_race(form, data):
+    days = integer(form.get("days", 1), 1, 31)
+    combined = int(form.get("combined") == "1")
+    if days > 1 and not form.getlist("race_category_id"):
+        raise ValueError("Catégorie obligatoire")
+    if combined and days == 1:
+        raise ValueError("Le combiné nécessite plusieurs journées")
     name = form["race_name"].strip()
     day = date.fromisoformat(form["race_date"]).isoformat()
     categories = [int(n) for n in form.getlist("race_category_id")]
@@ -82,8 +88,10 @@ def import_race(form, data):
         if not fmt:
             raise ValueError("Format inconnu")
         trial = fmt[0] == "Trial"
-        cur.execute("INSERT INTO race(name,date,location,serie_id,format_id) VALUES(?,?,?,?,?)",
-                    (name, day, form["race_location"], form["race_serie_id"], form["race_format_id"]))
+        if trial and days > 1:
+            raise ValueError("Classements journaliers réservés aux courses chronométrées")
+        cur.execute("INSERT INTO race(name,date,location,serie_id,format_id,days,combined) VALUES(?,?,?,?,?,?,?)",
+                    (name, day, form["race_location"], form["race_serie_id"], form["race_format_id"], days, combined))
         race = cur.lastrowid
         cur.executemany("INSERT INTO race_category(race_id,category_id) VALUES(?,?)",
                         [(race, n) for n in categories])

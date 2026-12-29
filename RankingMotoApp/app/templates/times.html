@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ race.name }} · Résultats</h1>
+<p>Temps en secondes, jusqu’à trois décimales. Laissez vide toute journée sans résultat.</p>
+{% macro seconds(name, value) %}
+<input aria-label="{{ name }}" name="{{ name }}" type="number" min="0" step="0.001" value="{{ value / 1000 if value is number else '' }}">
+{% endmacro %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Nom et prénom <input name="name" required value="{{ pilot.name }}" {% if pilot %}readonly{% endif %}></label>
+<label>Dossard <input name="number" type="number" min="0" required value="{{ pilot.number }}"></label>
+<label>Catégorie <select name="category" required>
+{% for c in categories %}<option value="{{ c.id }}" {% if c.id == pilot.category_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+</select></label>
+{% for day in range(1,race.days+1) %}
+{% set d=daily.get(day,{}) %}
+<fieldset><legend>Jour {{ day }}</legend>
+<label>Temps {{ seconds('time_'~day,d.duration_ms) }}</label>
+<label>Pénalité {{ seconds('penalty_'~day,d.penalty_ms) }}</label></fieldset>
+{% endfor %}
+{% if race.combined %}
+<fieldset><legend>Combiné officiel facultatif</legend>
+<p>Dès la première place officielle saisie, le combiné calculé est remplacé pour toute la course. Les rangs non saisis restent vides.</p>
+<label>Place dans la catégorie <input name="rank" type="number" min="1" value="{{ pilot.rank or '' }}"></label>
+<label>Total officiel {{ seconds('total',pilot.total_ms) }}</label></fieldset>
+{% endif %}
+<button>Enregistrer</button>
+</form>
+{% endblock %}

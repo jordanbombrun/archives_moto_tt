@@ -1,0 +1,14 @@
+{% set editor = allowed(race=race.db_id) %}
+{% if editor %}<a href="{{ url_for('web.daily_times',race_id=race.db_id) }}">Ajouter un pilote et ses temps</a>{% endif %}
+{% for table in tables %}
+<h2>{{ table.title }}</h2>
+<table class="table table-striped">
+<thead><tr><th>Catégorie</th><th>Place</th><th>N°</th><th>Pilote</th>
+{% if table.official is undefined %}<th>Temps</th><th>Pénalité</th>{% endif %}<th>Total</th></tr></thead>
+<tbody>{% for row in table.entries %}
+<tr><td>{{ row.category }}</td><td>{{ row.rank or '' }}</td><td>{{ row.number }}</td>
+<td><a href="{{ url_for('web.render_list_all_race',rider_id=row.rider_id) }}">{{ row.name }}</a>
+{% if editor %}<a href="{{ url_for('web.daily_times',race_id=race.db_id,pid=row.pid) }}">Modifier</a>{% endif %}</td>
+{% if table.official is undefined %}<td>{{ row.time }}</td><td>{{ row.penalty }}</td>{% endif %}<td>{{ row.display }}</td></tr>
+{% endfor %}</tbody></table>
+{% endfor %}

@@ -16,6 +16,9 @@
         <label for="race_date">Date :</label>
         <input type="date" name="race_date" id="race_date" required>
         <br>
+        <label>Journées consécutives (hors trial) <input name="days" type="number" min="1" max="31" value="1" required></label>
+        <label><input name="combined" type="checkbox" value="1"> Calculer un classement combiné (2 jours ou plus)</label><br>
+        <p>Les passages HTML ne sont pas des durées. Saisissez les temps journaliers sur la fiche course.</p>
         <label for="race_location">Location :</label>
         <input type="text" name="race_location" id="race_location" required>
         <br>
@@ -41,7 +44,7 @@
         </select>
     </div>  
     <div>
-        <p>Catégories :</p>
+        <p>Catégories (obligatoires sur plusieurs jours) :</p>
         <div style="max-height: 150px; overflow-y: auto; border: 1px solid #ccc; padding: 5px;">
         {% for category in categories %}
             <label>

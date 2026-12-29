@@ -1,3 +1,4 @@
+from .standings import standings
 """Public archive queries shared by Flask and mobile clients."""
 from ..database.store import rows
 from .trial import results
@@ -43,7 +44,8 @@ def details(race_id, rider_id=None):
         p["category"] = dict(name=p["category_name"]) if p["category_name"] else None
     scores = dict(results(race_id)) if race[0]["discipline"] == "Trial" else {}
     if rider_id is None:
-        return dict(race=race[0], participations=participants, scores=scores)
+        tables = standings(race[0], participants) if race[0]["days"] > 1 else []
+        return dict(race=race[0], participations=participants, scores=scores, tables=tables)
     if not participants:
         return None
     pilot = participants[0]
