@@ -190,3 +190,18 @@ def render_list_all_serie():
 #             return make_response(datas_to_print)
 #     else: # autre source ?
 #         return make_response('URL non http non implémenté.')
+
+
+def render_rider_races(rider_id):
+    from RankingMotoApp.app.database.database_connection import DatabaseConnection
+
+    with DatabaseConnection.get_db_cursor() as cursor:
+        rider = cursor.execute("SELECT name FROM rider WHERE id=?", (rider_id,)).fetchone()
+        if not rider:
+            return "Pilote introuvable", 404
+        ids = cursor.execute("SELECT race_id FROM participation WHERE rider_id=? ORDER BY race_id DESC",
+                             (rider_id,)).fetchall()
+    races = [race_service.get_race_by_id(row[0]) for row in ids]
+    if DBReport.GET_ERROR in races:
+        return "Erreur de lecture", 500
+    return render_template("list_race.html", races=races, rider_name=rider[0])

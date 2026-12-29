@@ -17,3 +17,5 @@ app.add_url_rule(rule='/details_courses/course_id=<int:race_id>&rider_id=<int:ri
 # series 
 app.add_url_rule(rule='/lister_championnats', view_func=render_list_all_serie)
 app.add_url_rule(rule='/ajouter_championnat', view_func=add_serie, methods=['POST']) # render serie added
+
+app.add_url_rule("/lister_courses/rider_id=<int:rider_id>", view_func=render_rider_races)
